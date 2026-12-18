@@ -1,4 +1,23 @@
 {
+  "name": "oerp",
+  "version": "1.0.0",
+  "description": "Online Examination and Result Processing API",
+  "homepage": "https://github.com/AbyJms/oerp#readme",
+  "bugs": {
+    "url": "https://github.com/AbyJms/oerp/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AbyJms/oerp.git"
+  },
+  "license": "ISC",
+  "author": "G9",
+  "type": "commonjs",
+  "main": "app.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "nodemon app.js"
+  },
   "dependencies": {
     "express": "^5.3.0"
   },
