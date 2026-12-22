@@ -1,1 +1,10 @@
-[]
+[
+    {
+        "id": "EX1",
+        "name": "Data Structures",
+        "desc": "Semester 5 DSA Examination",
+        "date": "2026-12-25",
+        "time": "10:00 AM",
+        "mark": 100
+    }
+]
