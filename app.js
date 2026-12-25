@@ -13,13 +13,18 @@ const submissionRoutes = require('./routes/submissionRoutes') // Aldrin
 
 // connecting routes
 app.use('/api/exams', examRoutes)
+<<<<<<< HEAD
 app.use('/api/students',studentRoutes)
 // app.use('/api/questions', questionRoutes)
+=======
+app.use('/api/questions', questionRoutes)
+>>>>>>> origin/feature/question-submission
 // app.use('/api/results', resultRoutes)
-// app.use('/api/exams', examRoutes)
-// app.use('/api/exams', examRoutes)
+// app.use('/api/students', studentRoutes)
+app.use('/api/submissions', submissionRoutes)
 
 const PORT = 4000
-app.listen(4000, () => {
-  console.log(`Server running on http://localhost:${PORT}`)
+
+app.listen(PORT, () => {
+    console.log(`Server running on http://localhost:${PORT}`)
 })
