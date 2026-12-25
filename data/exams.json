@@ -1,18 +1,1 @@
-[
-    {
-        "id": "EX1",
-        "name": "Data Structures",
-        "desc": "Semester 5 DSA Examination",
-        "date": "2026-12-25",
-        "time": "10:00 AM",
-        "mark": 100
-    },
-    {
-        "id": "EX2",
-        "name": "Operating System",
-        "desc": "Semester 5 OS Exam",
-        "date": "2026-12-30",
-        "time": "8:00 AM",
-        "mark": 100
-    }
-]
+[]

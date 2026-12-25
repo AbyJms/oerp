@@ -1,0 +1,1647 @@
+{
+  "info": {
+    "_postman_id": "3459558e-ec7c-4b5d-b090-1d5e998c311b",
+    "name": "OERP — Final Acceptance Tests",
+    "description": "Run the full collection in order against the local integrated server. Request 01 creates a unique run ID and clears old captured IDs. Each full run intentionally creates three fictitious students, two exams, three questions, three submissions, and three results. It does not delete existing records. Expected error responses are intentional and count as passing tests. Check server terminal for examCreated, submissionReceived and resultGenerated events. The suite verifies all 13 required endpoints and the extra student PUT endpoint. It is based on the latest implementation shared in chat; run locally to verify actual behavior.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01 Student management",
+      "item": [
+        {
+          "name": "01 Register student A (initialize run)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/students",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"OERP Acceptance Student 1\",\n    \"email\": \"oerp.acceptance1.{{runId}}@example.com\",\n    \"courseName\": \"Computer Science\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('runId', String(Date.now()) + '-' + Math.random().toString(36).slice(2,8));",
+                  "['student1Id','student2Id','student3Id','examId','otherExamId','q1Id','q2Id','otherQId','submission1Id','submission2Id','submission3Id','result1Id','result2Id','result3Id'].forEach(k=>pm.collectionVariables.unset(k));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.test(\"Capture student 1 ID and verify fields\", function () { const b = pm.response.json(); pm.expect(b.student).to.have.property('studentId').that.is.a('string'); pm.expect(b.student.status).to.eql('active'); pm.expect(b.student.email).to.eql('oerp.acceptance1.'+pm.collectionVariables.get('runId')+'@example.com'); pm.collectionVariables.set('student1Id', b.student.studentId); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 Register student B",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/students",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"OERP Acceptance Student 2\",\n    \"email\": \"oerp.acceptance2.{{runId}}@example.com\",\n    \"courseName\": \"Computer Science\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.test(\"Capture student 2 ID and verify fields\", function () { const b = pm.response.json(); pm.expect(b.student).to.have.property('studentId').that.is.a('string'); pm.expect(b.student.status).to.eql('active'); pm.expect(b.student.email).to.eql('oerp.acceptance2.'+pm.collectionVariables.get('runId')+'@example.com'); pm.collectionVariables.set('student2Id', b.student.studentId); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 Register student C",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/students",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"OERP Acceptance Student 3\",\n    \"email\": \"oerp.acceptance3.{{runId}}@example.com\",\n    \"courseName\": \"Computer Science\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.test(\"Capture student 3 ID and verify fields\", function () { const b = pm.response.json(); pm.expect(b.student).to.have.property('studentId').that.is.a('string'); pm.expect(b.student.status).to.eql('active'); pm.expect(b.student.email).to.eql('oerp.acceptance3.'+pm.collectionVariables.get('runId')+'@example.com'); pm.collectionVariables.set('student3Id', b.student.studentId); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 Reject invalid email",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/students",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"OERP Acceptance Student 4\",\n    \"email\": \"not-an-email\",\n    \"courseName\": \"Computer Science\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Correct validation message\", function () { const b = pm.response.json(); pm.expect(b.message).to.eql(\"Invalid email format\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 Reject duplicate email, ignoring case",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/students",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"OERP Acceptance Student 4\",\n    \"email\": \"OERP.ACCEPTANCE1.{{runId}}@EXAMPLE.COM\",\n    \"courseName\": \"Computer Science\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", function () { pm.response.to.have.status(409); });",
+                  "pm.test(\"Correct validation message\", function () { const b = pm.response.json(); pm.expect(b.message).to.eql(\"Email already registered\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06 Reject missing required field",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/students",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"email\": \"missing@example.com\",\n    \"courseName\": \"CSE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Correct validation message\", function () { const b = pm.response.json(); pm.expect(b.message).to.eql(\"Name, email and courseName are required\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07 Reject invalid student status",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/students",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"OERP Acceptance Student 4\",\n    \"email\": \"oerp.acceptance4.{{runId}}@example.com\",\n    \"courseName\": \"Computer Science\",\n    \"status\": \"unknown\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Correct validation message\", function () { const b = pm.response.json(); pm.expect(b.message).to.eql(\"Status must be active or inactive\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "08 List students",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/students"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Response contains expected data\", function () { const b = pm.response.json(); pm.expect(b).to.be.an('array'); pm.expect(b.some(s=>s.studentId===pm.collectionVariables.get('student1Id'))).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "09 Get student by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/students/{{student1Id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Response contains expected data\", function () { const b = pm.response.json(); pm.expect(b.studentId).to.eql(pm.collectionVariables.get('student1Id')); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10 Get missing student",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/students/MISSING-{{runId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"Correct validation message\", function () { const b = pm.response.json(); pm.expect(b.message).to.eql(\"Student not found\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "11 Update student C (additional endpoint)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/students/{{student3Id}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"OERP Acceptance Student C Updated\",\n    \"email\": \"oerp.acceptance3.{{runId}}@example.com\",\n    \"courseName\": \"Computer Science\",\n    \"status\": \"active\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Response contains expected data\", function () { const b = pm.response.json(); pm.expect(b.student.studentId).to.eql(pm.collectionVariables.get('student3Id')); pm.expect(b.student.name).to.eql('OERP Acceptance Student C Updated'); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 Exam management",
+      "item": [
+        {
+          "name": "12 Create primary 10-mark exam",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/exams",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"title\": \"OERP Networking Acceptance {{runId}}\",\n    \"durationMinutes\": 60,\n    \"totalMarks\": 10,\n    \"status\": \"active\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.test(\"Capture exam ID and verify fields\", function () { const b = pm.response.json(); pm.expect(b.exam).to.have.property('examId').that.is.a('string'); pm.expect(b.exam.durationMinutes).to.eql(60); pm.expect(b.exam.totalMarks).to.eql(10); pm.expect(b.exam.status).to.eql('active'); pm.collectionVariables.set('examId',b.exam.examId); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "13 Create second exam for relationship testing",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/exams",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"title\": \"OERP Secondary Acceptance {{runId}}\",\n    \"durationMinutes\": 60,\n    \"totalMarks\": 5,\n    \"status\": \"active\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.test(\"Capture exam ID and verify fields\", function () { const b = pm.response.json(); pm.expect(b.exam).to.have.property('examId').that.is.a('string'); pm.expect(b.exam.durationMinutes).to.eql(60); pm.expect(b.exam.totalMarks).to.eql(5); pm.expect(b.exam.status).to.eql('active'); pm.collectionVariables.set('otherExamId',b.exam.examId); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "14 Reject negative total marks",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/exams",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"title\": \"Invalid {{runId}}\",\n    \"durationMinutes\": 60,\n    \"totalMarks\": -10,\n    \"status\": \"active\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Correct validation message\", function () { const b = pm.response.json(); pm.expect(b.message).to.eql(\"Total marks must be a positive number\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "15 Reject invalid duration",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/exams",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"title\": \"Invalid {{runId}}\",\n    \"durationMinutes\": 0,\n    \"totalMarks\": 10,\n    \"status\": \"active\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Correct validation message\", function () { const b = pm.response.json(); pm.expect(b.message).to.eql(\"Duration must be a positive integer\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "16 Reject invalid exam status",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/exams",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"title\": \"Invalid {{runId}}\",\n    \"durationMinutes\": 60,\n    \"totalMarks\": 10,\n    \"status\": \"unknown\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Correct validation message\", function () { const b = pm.response.json(); pm.expect(b.message).to.eql(\"Invalid examination status\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "17 List examinations",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/exams"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Response contains expected data\", function () { const b = pm.response.json(); pm.expect(b).to.be.an('array'); pm.expect(b.some(e=>e.examId===pm.collectionVariables.get('examId'))).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "18 Get examination by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/exams/{{examId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Response contains expected data\", function () { const b = pm.response.json(); pm.expect(b.examId).to.eql(pm.collectionVariables.get('examId')); pm.expect(b.totalMarks).to.eql(10); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "19 Get missing exam",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/exams/MISSING-{{runId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"Correct validation message\", function () { const b = pm.response.json(); pm.expect(b.message).to.eql(\"Exam not found\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 Question management",
+      "item": [
+        {
+          "name": "20 Create question 1",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/questions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"examId\": \"{{examId}}\",\n    \"questionText\": \"Which transport protocol provides reliable delivery?\",\n    \"options\": [\n        \"TCP\",\n        \"UDP\",\n        \"IP\",\n        \"ARP\"\n    ],\n    \"correctAnswer\": \"TCP\",\n    \"marks\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.test(\"Capture question ID; answer key hidden\", function () { const b = pm.response.json(); pm.expect(b.question).to.have.property('questionId').that.is.a('string'); pm.expect(b.question.examId).to.eql(pm.collectionVariables.get('examId')); pm.expect(b.question.marks).to.eql(5); pm.expect(b.question).not.to.have.property('correctAnswer'); pm.collectionVariables.set('q1Id',b.question.questionId); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "21 Create question 2",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/questions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"examId\": \"{{examId}}\",\n    \"questionText\": \"Which transport protocol is connectionless?\",\n    \"options\": [\n        \"TCP\",\n        \"UDP\",\n        \"FTP\",\n        \"HTTP\"\n    ],\n    \"correctAnswer\": \"UDP\",\n    \"marks\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.test(\"Capture question ID; answer key hidden\", function () { const b = pm.response.json(); pm.expect(b.question).to.have.property('questionId').that.is.a('string'); pm.expect(b.question.examId).to.eql(pm.collectionVariables.get('examId')); pm.expect(b.question.marks).to.eql(5); pm.expect(b.question).not.to.have.property('correctAnswer'); pm.collectionVariables.set('q2Id',b.question.questionId); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "22 Create question in second exam",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/questions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"examId\": \"{{otherExamId}}\",\n    \"questionText\": \"Which protocol resolves hostnames?\",\n    \"options\": [\n        \"DNS\",\n        \"FTP\",\n        \"ARP\",\n        \"TCP\"\n    ],\n    \"correctAnswer\": \"DNS\",\n    \"marks\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.test(\"Capture question ID; answer key hidden\", function () { const b = pm.response.json(); pm.expect(b.question).to.have.property('questionId').that.is.a('string'); pm.expect(b.question.examId).to.eql(pm.collectionVariables.get('otherExamId')); pm.expect(b.question.marks).to.eql(5); pm.expect(b.question).not.to.have.property('correctAnswer'); pm.collectionVariables.set('otherQId',b.question.questionId); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "23 Reject marks above exam total",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/questions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"examId\": \"{{examId}}\",\n    \"questionText\": \"Extra question\",\n    \"options\": [\n        \"A\",\n        \"B\"\n    ],\n    \"correctAnswer\": \"A\",\n    \"marks\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Correct validation message\", function () { const b = pm.response.json(); pm.expect(b.message).to.eql(\"Total question marks exceed exam marks\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "24 Reject duplicate options",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/questions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"examId\": \"{{examId}}\",\n    \"questionText\": \"Invalid options\",\n    \"options\": [\n        \"TCP\",\n        \"tcp\"\n    ],\n    \"correctAnswer\": \"TCP\",\n    \"marks\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Correct validation message\", function () { const b = pm.response.json(); pm.expect(b.message).to.eql(\"Duplicate options are not allowed\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "25 Reject invalid correct answer",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/questions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"examId\": \"{{examId}}\",\n    \"questionText\": \"Invalid answer\",\n    \"options\": [\n        \"A\",\n        \"B\"\n    ],\n    \"correctAnswer\": \"C\",\n    \"marks\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Correct validation message\", function () { const b = pm.response.json(); pm.expect(b.message).to.eql(\"Correct answer must be one of the given options\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "26 Reject negative marks",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/questions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"examId\": \"{{examId}}\",\n    \"questionText\": \"Invalid marks\",\n    \"options\": [\n        \"A\",\n        \"B\"\n    ],\n    \"correctAnswer\": \"A\",\n    \"marks\": -1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Correct validation message\", function () { const b = pm.response.json(); pm.expect(b.message).to.eql(\"Marks must be a positive number\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "27 Reject question for missing exam",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/questions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"examId\": \"MISSING-{{runId}}\",\n    \"questionText\": \"Which transport protocol provides reliable delivery?\",\n    \"options\": [\n        \"TCP\",\n        \"UDP\",\n        \"IP\",\n        \"ARP\"\n    ],\n    \"correctAnswer\": \"TCP\",\n    \"marks\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"Correct validation message\", function () { const b = pm.response.json(); pm.expect(b.message).to.eql(\"Exam not found\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "28 Get exam questions; answer keys hidden",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/questions/exam/{{examId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Exactly two exam questions, no answer keys\", function () { const b = pm.response.json(); pm.expect(b).to.be.an('array').with.lengthOf(2); pm.expect(b.map(q=>q.questionId)).to.have.members([pm.collectionVariables.get('q1Id'),pm.collectionVariables.get('q2Id')]); b.forEach(q=>{pm.expect(q.examId).to.eql(pm.collectionVariables.get('examId')); pm.expect(q).not.to.have.property('correctAnswer');}); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "29 Get questions for missing exam",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/questions/exam/MISSING-{{runId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"Correct validation message\", function () { const b = pm.response.json(); pm.expect(b.message).to.eql(\"Exam not found\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04 Submission validation and automatic evaluation",
+      "item": [
+        {
+          "name": "30 Reject missing student",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/submissions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"studentId\": \"MISSING-{{runId}}\",\n    \"examId\": \"{{examId}}\",\n    \"answers\": [\n        {\n            \"questionId\": \"{{q1Id}}\",\n            \"selectedAnswer\": \"TCP\"\n        },\n        {\n            \"questionId\": \"{{q2Id}}\",\n            \"selectedAnswer\": \"UDP\"\n        }\n    ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"Correct validation message\", function () { const b = pm.response.json(); pm.expect(b.message).to.eql(\"Student not found\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "31 Reject missing exam",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/submissions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"studentId\": \"{{student1Id}}\",\n    \"examId\": \"MISSING-{{runId}}\",\n    \"answers\": [\n        {\n            \"questionId\": \"{{q1Id}}\",\n            \"selectedAnswer\": \"TCP\"\n        },\n        {\n            \"questionId\": \"{{q2Id}}\",\n            \"selectedAnswer\": \"UDP\"\n        }\n    ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"Correct validation message\", function () { const b = pm.response.json(); pm.expect(b.message).to.eql(\"Exam not found\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "32 Reject empty answers",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/submissions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"studentId\": \"{{student1Id}}\",\n    \"examId\": \"{{examId}}\",\n    \"answers\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Correct validation message\", function () { const b = pm.response.json(); pm.expect(b.message).to.eql(\"Answers must be a non-empty array\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "33 Reject incomplete submission",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/submissions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"studentId\": \"{{student1Id}}\",\n    \"examId\": \"{{examId}}\",\n    \"answers\": [\n        {\n            \"questionId\": \"{{q1Id}}\",\n            \"selectedAnswer\": \"TCP\"\n        }\n    ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Correct validation message\", function () { const b = pm.response.json(); pm.expect(b.message).to.eql(\"All examination questions must be answered\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "34 Reject unknown question ID",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/submissions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"studentId\": \"{{student1Id}}\",\n    \"examId\": \"{{examId}}\",\n    \"answers\": [\n        {\n            \"questionId\": \"MISSING-{{runId}}\",\n            \"selectedAnswer\": \"TCP\"\n        },\n        {\n            \"questionId\": \"{{q2Id}}\",\n            \"selectedAnswer\": \"UDP\"\n        }\n    ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"Question not found message\", function () { const b = pm.response.json(); pm.expect(b.message).to.include('not found'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "35 Reject question from another exam",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/submissions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"studentId\": \"{{student1Id}}\",\n    \"examId\": \"{{examId}}\",\n    \"answers\": [\n        {\n            \"questionId\": \"{{otherQId}}\",\n            \"selectedAnswer\": \"DNS\"\n        },\n        {\n            \"questionId\": \"{{q2Id}}\",\n            \"selectedAnswer\": \"UDP\"\n        }\n    ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Exam relationship error\", function () { const b = pm.response.json(); pm.expect(b.message).to.include('does not belong'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "36 Reject duplicate answer to same question",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/submissions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"studentId\": \"{{student1Id}}\",\n    \"examId\": \"{{examId}}\",\n    \"answers\": [\n        {\n            \"questionId\": \"{{q1Id}}\",\n            \"selectedAnswer\": \"TCP\"\n        },\n        {\n            \"questionId\": \"{{q1Id}}\",\n            \"selectedAnswer\": \"TCP\"\n        }\n    ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Correct validation message\", function () { const b = pm.response.json(); pm.expect(b.message).to.eql(\"Duplicate question answers are not allowed\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "37 Reject option not present in question",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/submissions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"studentId\": \"{{student1Id}}\",\n    \"examId\": \"{{examId}}\",\n    \"answers\": [\n        {\n            \"questionId\": \"{{q1Id}}\",\n            \"selectedAnswer\": \"TCP\"\n        },\n        {\n            \"questionId\": \"{{q2Id}}\",\n            \"selectedAnswer\": \"ARP\"\n        }\n    ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Invalid option message\", function () { const b = pm.response.json(); pm.expect(b.message).to.include('Invalid answer option'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "38 Invalid submissions have not generated a result",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/results/student/{{student1Id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Response contains expected data\", function () { const b = pm.response.json(); pm.expect(b.count).to.eql(0); pm.expect(b.results).to.have.lengthOf(0); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "39 Submit all correct answers - 100%",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/submissions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"studentId\": \"{{student1Id}}\",\n    \"examId\": \"{{examId}}\",\n    \"answers\": [\n        {\n            \"questionId\": \"{{q1Id}}\",\n            \"selectedAnswer\": \"TCP\"\n        },\n        {\n            \"questionId\": \"{{q2Id}}\",\n            \"selectedAnswer\": \"UDP\"\n        }\n    ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.test(\"Verify automatic evaluation: 10/10, A+, Pass\", function () { const b = pm.response.json(); pm.expect(b.submission).to.have.property('submissionId').that.is.a('string');",
+                  "pm.expect(b.submission.studentId).to.eql(pm.collectionVariables.get('student1Id')); ",
+                  "pm.expect(b.submission.examId).to.eql(pm.collectionVariables.get('examId'));",
+                  "pm.expect(b.submission.status).to.eql('submitted');",
+                  "pm.expect(Date.parse(b.submission.submittedAt)).not.to.be.NaN;",
+                  "pm.expect(b.result).to.have.property('resultId').that.is.a('string');",
+                  "pm.expect(b.result.submissionId).to.eql(b.submission.submissionId);",
+                  "pm.expect(b.result.studentId).to.eql(pm.collectionVariables.get('student1Id'));",
+                  "pm.expect(b.result.examId).to.eql(pm.collectionVariables.get('examId'));",
+                  "pm.expect(b.result.marksObtained).to.eql(10);",
+                  "pm.expect(b.result.totalMarks).to.eql(10);",
+                  "pm.expect(b.result.percentage).to.eql(100);",
+                  "pm.expect(b.result.grade).to.eql('A+');",
+                  "pm.expect(b.result.status).to.eql('Pass');",
+                  "pm.collectionVariables.set('submission1Id', b.submission.submissionId);",
+                  "pm.collectionVariables.set('result1Id', b.result.resultId); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "40 Reject duplicate final submission",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/submissions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"studentId\": \"{{student1Id}}\",\n    \"examId\": \"{{examId}}\",\n    \"answers\": [\n        {\n            \"questionId\": \"{{q1Id}}\",\n            \"selectedAnswer\": \"TCP\"\n        },\n        {\n            \"questionId\": \"{{q2Id}}\",\n            \"selectedAnswer\": \"UDP\"\n        }\n    ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", function () { pm.response.to.have.status(409); });",
+                  "pm.test(\"Correct validation message\", function () { const b = pm.response.json(); pm.expect(b.message).to.eql(\"Student has already submitted this examination\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "41 Submit one correct answer - 50%",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/submissions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"studentId\": \"{{student2Id}}\",\n    \"examId\": \"{{examId}}\",\n    \"answers\": [\n        {\n            \"questionId\": \"{{q1Id}}\",\n            \"selectedAnswer\": \"TCP\"\n        },\n        {\n            \"questionId\": \"{{q2Id}}\",\n            \"selectedAnswer\": \"HTTP\"\n        }\n    ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.test(\"Verify automatic evaluation: 5/10, D, Pass\", function () { const b = pm.response.json(); pm.expect(b.submission).to.have.property('submissionId').that.is.a('string');",
+                  "pm.expect(b.submission.studentId).to.eql(pm.collectionVariables.get('student2Id')); ",
+                  "pm.expect(b.submission.examId).to.eql(pm.collectionVariables.get('examId'));",
+                  "pm.expect(b.submission.status).to.eql('submitted');",
+                  "pm.expect(Date.parse(b.submission.submittedAt)).not.to.be.NaN;",
+                  "pm.expect(b.result).to.have.property('resultId').that.is.a('string');",
+                  "pm.expect(b.result.submissionId).to.eql(b.submission.submissionId);",
+                  "pm.expect(b.result.studentId).to.eql(pm.collectionVariables.get('student2Id'));",
+                  "pm.expect(b.result.examId).to.eql(pm.collectionVariables.get('examId'));",
+                  "pm.expect(b.result.marksObtained).to.eql(5);",
+                  "pm.expect(b.result.totalMarks).to.eql(10);",
+                  "pm.expect(b.result.percentage).to.eql(50);",
+                  "pm.expect(b.result.grade).to.eql('D');",
+                  "pm.expect(b.result.status).to.eql('Pass');",
+                  "pm.collectionVariables.set('submission2Id', b.submission.submissionId);",
+                  "pm.collectionVariables.set('result2Id', b.result.resultId); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "42 Submit all incorrect answers - 0%",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/submissions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"studentId\": \"{{student3Id}}\",\n    \"examId\": \"{{examId}}\",\n    \"answers\": [\n        {\n            \"questionId\": \"{{q1Id}}\",\n            \"selectedAnswer\": \"UDP\"\n        },\n        {\n            \"questionId\": \"{{q2Id}}\",\n            \"selectedAnswer\": \"HTTP\"\n        }\n    ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.test(\"Verify automatic evaluation: 0/10, F, Fail\", function () { const b = pm.response.json(); pm.expect(b.submission).to.have.property('submissionId').that.is.a('string');",
+                  "pm.expect(b.submission.studentId).to.eql(pm.collectionVariables.get('student3Id')); ",
+                  "pm.expect(b.submission.examId).to.eql(pm.collectionVariables.get('examId'));",
+                  "pm.expect(b.submission.status).to.eql('submitted');",
+                  "pm.expect(Date.parse(b.submission.submittedAt)).not.to.be.NaN;",
+                  "pm.expect(b.result).to.have.property('resultId').that.is.a('string');",
+                  "pm.expect(b.result.submissionId).to.eql(b.submission.submissionId);",
+                  "pm.expect(b.result.studentId).to.eql(pm.collectionVariables.get('student3Id'));",
+                  "pm.expect(b.result.examId).to.eql(pm.collectionVariables.get('examId'));",
+                  "pm.expect(b.result.marksObtained).to.eql(0);",
+                  "pm.expect(b.result.totalMarks).to.eql(10);",
+                  "pm.expect(b.result.percentage).to.eql(0);",
+                  "pm.expect(b.result.grade).to.eql('F');",
+                  "pm.expect(b.result.status).to.eql('Fail');",
+                  "pm.collectionVariables.set('submission3Id', b.submission.submissionId);",
+                  "pm.collectionVariables.set('result3Id', b.result.resultId); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "43 Get stored submission by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/submissions/{{submission1Id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Response contains expected data\", function () { const b = pm.response.json(); pm.expect(b.submissionId).to.eql(pm.collectionVariables.get('submission1Id')); pm.expect(b.studentId).to.eql(pm.collectionVariables.get('student1Id')); pm.expect(b.answers).to.have.lengthOf(2); pm.expect(b.status).to.eql('submitted'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "44 Get nonexistent submission",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/submissions/MISSING-{{runId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"Correct validation message\", function () { const b = pm.response.json(); pm.expect(b.message).to.eql(\"Submission not found\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "05 Result retrieval and duplicate verification",
+      "item": [
+        {
+          "name": "45 Retrieve all results",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/results"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Response contains expected data\", function () { const b = pm.response.json(); pm.expect(b.success).to.eql(true); pm.expect(b.count).to.eql(b.results.length); const ids=b.results.map(r=>r.resultId); pm.expect(ids).to.include.members([pm.collectionVariables.get('result1Id'),pm.collectionVariables.get('result2Id'),pm.collectionVariables.get('result3Id')]); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "46 Retrieve results by student; only one final result",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/results/student/{{student1Id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Response contains expected data\", function () { const b = pm.response.json(); pm.expect(b.studentId).to.eql(pm.collectionVariables.get('student1Id')); pm.expect(b.count).to.eql(1); pm.expect(b.results[0].resultId).to.eql(pm.collectionVariables.get('result1Id')); pm.expect(b.results[0].percentage).to.eql(100); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "47 Retrieve results by exam",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/results/exam/{{examId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Response contains expected data\", function () { const b = pm.response.json(); pm.expect(b.examId).to.eql(pm.collectionVariables.get('examId')); pm.expect(b.count).to.eql(3); pm.expect(b.results.map(r=>r.resultId)).to.have.members([pm.collectionVariables.get('result1Id'),pm.collectionVariables.get('result2Id'),pm.collectionVariables.get('result3Id')]); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "48 Retrieve result of missing student",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/results/student/MISSING-{{runId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"Correct validation message\", function () { const b = pm.response.json(); pm.expect(b.message).to.eql(\"Student not found\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "49 Retrieve result of missing exam",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/results/exam/MISSING-{{runId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"Correct validation message\", function () { const b = pm.response.json(); pm.expect(b.message).to.eql(\"Exam not found\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:4000",
+      "type": "string"
+    },
+    {
+      "key": "runId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "student1Id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "student2Id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "student3Id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "examId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "otherExamId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "q1Id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "q2Id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "otherQId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "submission1Id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "submission2Id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "submission3Id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "result1Id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "result2Id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "result3Id",
+      "value": "",
+      "type": "string"
+    }
+  ]
+}
