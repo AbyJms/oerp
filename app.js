@@ -13,6 +13,7 @@ const submissionRoutes = require('./routes/submissionRoutes') // Aldrin
 
 // connecting routes
 app.use('/api/exams', examRoutes)
+app.use('/api/students',studentRoutes)
 // app.use('/api/questions', questionRoutes)
 // app.use('/api/results', resultRoutes)
 // app.use('/api/exams', examRoutes)
