@@ -1,136 +1,107 @@
 
-/*
- * Result Calculator
- * Online Examination and Result Processing API
- *
- * Responsibilities:
- * 1. Evaluate submitted answers.
- * 2. Calculate marks obtained.
- * 3. Calculate percentage.
- * 4. Assign grades.
- * 5. Determine pass/fail status.
- */
-
-// Grade calculation
 function calculateGrade(percentage) {
-    if (percentage >= 90) return "A+";
-    if (percentage >= 80) return "A";
-    if (percentage >= 70) return "B";
-    if (percentage >= 60) return "C";
-    if (percentage >= 50) return "D";
-    return "F";
+    if (percentage >= 90) return 'A+'
+    if (percentage >= 80) return 'A'
+    if (percentage >= 70) return 'B'
+    if (percentage >= 60) return 'C'
+    if (percentage >= 40) return 'D'
+
+    return 'F'
 }
 
 // Calculate examination result
 function calculateResult(submission, questions, exam) {
-
     if (!submission || !Array.isArray(questions) || !exam) {
-        throw new Error("Invalid result calculation data");
+        throw new Error('Invalid result calculation data')
     }
 
-    const examId = exam.examId || exam.id;
-    const totalMarks = Number(exam.totalMarks ?? exam.mark);
+    const totalMarks = exam.totalMarks
 
     if (!Number.isFinite(totalMarks) || totalMarks <= 0) {
-        throw new Error("Invalid examination total marks");
+        throw new Error('Invalid examination total marks')
     }
 
-    // Get questions belonging to this examination
-    const examQuestions = questions.filter(question =>
-        String(question.examId) === String(examId)
-    );
+    // Retrieve examination questions
+    const examQuestions = questions.filter(
+        (question) => question.examId === exam.examId
+    )
 
-    if (examQuestions.length === 0) {
-        throw new Error("No questions found for this examination");
+    const answers = submission.answers
+
+    if (
+        examQuestions.length === 0 ||
+        !Array.isArray(answers) ||
+        answers.length !== examQuestions.length
+    ) {
+        throw new Error('Incomplete examination submission')
     }
 
-    if (!Array.isArray(submission.answers)) {
-        throw new Error("Invalid submission answers");
-    }
+    let marksObtained = 0
+    let totalQuestionMarks = 0
 
-    const answers = submission.answers;
+    const processedQuestions = new Set()
 
-    // Check for incomplete submissions
-    if (answers.length !== examQuestions.length) {
-        throw new Error("Incomplete examination submission");
-    }
-
-    let marksObtained = 0;
-    const processedQuestions = new Set();
-
-    // Evaluate each submitted answer
     for (const answer of answers) {
 
-        const questionId = answer.questionId || answer.id;
-
-        const question = examQuestions.find(q =>
-            String(q.questionId || q.id) === String(questionId)
-        );
+        const question = examQuestions.find(
+            (q) => q.questionId === answer.questionId
+        )
 
         if (!question) {
-            throw new Error("Invalid question ID in submission");
+            throw new Error('Invalid question ID')
         }
 
-        if (processedQuestions.has(String(questionId))) {
-            throw new Error("Duplicate question answer found");
+        // Prevent duplicate question evaluation
+        if (processedQuestions.has(answer.questionId)) {
+            throw new Error('Duplicate question answer')
         }
 
-        processedQuestions.add(String(questionId));
+        processedQuestions.add(answer.questionId)
 
-        const marks = Number(question.marks);
-        const correctAnswer = question.correctAnswer;
-
-        const selectedAnswer =
-            answer.selectedOption ??
-            answer.answer ??
-            answer.selectedAnswer;
-
-        if (!Number.isFinite(marks) || marks <= 0) {
-            throw new Error("Invalid question marks");
+        // Validate question marks
+        if (!Number.isFinite(question.marks) || question.marks <= 0) {
+            throw new Error('Invalid question marks')
         }
 
-        if (correctAnswer === undefined || correctAnswer === null) {
-            throw new Error("Correct answer missing for question");
-        }
+        totalQuestionMarks += question.marks
 
-        if (selectedAnswer === undefined || selectedAnswer === null) {
-            throw new Error("Incomplete answer found");
-        }
-
-        // Validate selected option
-        if (Array.isArray(question.options)) {
-            const validOptions = question.options.map(option =>
-                typeof option === "object"
-                    ? String(option.value ?? option.optionId ?? option.text)
-                    : String(option)
-            );
-
-            if (!validOptions.includes(String(selectedAnswer))) {
-                throw new Error("Invalid answer option");
-            }
-        }
-
-        // Compare submitted answer with correct answer
+        // Ensure answers belong to the available options
         if (
-            String(selectedAnswer).trim().toLowerCase() ===
-            String(correctAnswer).trim().toLowerCase()
+            !Array.isArray(question.options) ||
+            !question.options.includes(question.correctAnswer) ||
+            !question.options.includes(answer.selectedAnswer)
         ) {
-            marksObtained += marks;
+            throw new Error('Invalid answer option')
+        }
+
+        // Award marks for correct answers
+        if (answer.selectedAnswer === question.correctAnswer) {
+            marksObtained += question.marks
         }
     }
 
-    if (marksObtained > totalMarks) {
-        throw new Error("Obtained marks exceed examination total marks");
+    // Account for floating-point arithmetic
+    const tolerance = Number.EPSILON *
+        Math.max(1, totalMarks, totalQuestionMarks)
+
+    if (totalQuestionMarks - totalMarks > tolerance) {
+        throw new Error('Question marks exceed examination total marks')
     }
+
+    if (marksObtained - totalMarks > tolerance) {
+        throw new Error('Obtained marks exceed examination total marks')
+    }
+
+    marksObtained = Math.min(marksObtained, totalMarks)
 
     // Calculate percentage
     const percentage = Number(
         ((marksObtained / totalMarks) * 100).toFixed(2)
-    );
+    )
 
-    // Assign grade and status
-    const grade = calculateGrade(percentage);
-    const status = percentage >= 40 ? "Pass" : "Fail";
+    const grade = calculateGrade(percentage)
+
+    const status = grade === 'F' ? 'Fail' : 'Pass'
 
     return {
         marksObtained,
@@ -138,10 +109,10 @@ function calculateResult(submission, questions, exam) {
         percentage,
         grade,
         status
-    };
+    }
 }
 
 module.exports = {
     calculateResult,
     calculateGrade
-};
+}
